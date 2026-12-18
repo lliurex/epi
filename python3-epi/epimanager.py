@@ -1741,7 +1741,7 @@ class EpiManager:
 		with open(token, 'r') as f:
 			content = f.readline().strip()
 			
-		result = ('0' in content)
+		result = ('0' in content) or (not content)
 		os.remove(token)
 		
 		return result, content
