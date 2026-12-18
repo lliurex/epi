@@ -278,6 +278,7 @@ class EpiManager:
 			component=""
 			search=False
 			pkg_type=""
+			channel=item.get("channel","")
 
 			if type_epi=="mix":
 				pkg_type=item.get("type","")
@@ -322,8 +323,8 @@ class EpiManager:
 				status=data[2]
 				name=item["name"]
 				debian_name=item["version"]["all"]	
-				search=True	
-			
+				search=True
+
 			pkg_info[app]={}
 			pkg_info[app]["debian_name"]=debian_name
 			pkg_info[app]["component"]=component
@@ -334,7 +335,8 @@ class EpiManager:
 			pkg_info[app]["summary"]=summary
 			pkg_info[app]["type"]=pkg_type
 			pkg_info[app]["search"]=search
-		
+			pkg_info[app]["channel"]=channel
+
 		return pkg_info
 
 	#def get_basic_info			
@@ -911,10 +913,11 @@ class EpiManager:
 		info_to_install=self._get_app_to_install(pkg_id)
 		install_type = info_to_install[0] if info_to_install[0] else self.type
 		payload = info_to_install[1]
+		channel = info_to_install[2]
 
 		simple_handlers = {
 			"apt": lambda: f"{self._get_install_cmd_base(calledfrom, 'apt')}{payload}",
-			"snap": lambda: f"{self._get_install_snap_cmd_base()}{payload}",
+			"snap": lambda: f"{self._get_install_snap_cmd_base(channel)}{payload}",
 			"flatpak": lambda: f"{self._get_install_flatpak_cmd_base()}{payload}"
 		}
 		
@@ -956,9 +959,11 @@ class EpiManager:
 
 		apps=[]
 		app_type=""
+		channel=""
 
 		for item in self.epi_conf.get("pkg_list",[]):
 			name=item.get("name","")
+			channel=item.get("channel","")
 			if name in self.packages_selected:
 				if pkg_id=="all" or pkg_id==name:
 					apps.append(name)
@@ -968,7 +973,7 @@ class EpiManager:
 		
 		app_to_install=" ".join(apps)
 
-		return [app_type,app_to_install]
+		return [app_type,app_to_install,channel]
 
 	#def _get_app_to_install
 
@@ -1005,9 +1010,14 @@ class EpiManager:
 
 	#def _get_install_file_cmd_base	
 
-	def _get_install_snap_cmd_base(self):
+	def _get_install_snap_cmd_base(self,channel):
 
-		cmd="snap install "
+		cmd="snap install"
+
+		if channel:
+			cmd=f"{cmd} --channel={channel} "
+		else:
+			cmd=f"{cmd} "
 		
 		return cmd
 
@@ -1742,7 +1752,7 @@ class EpiManager:
 		with open(token, 'r') as f:
 			content = f.readline().strip()
 			
-		result = ('0' in content)
+		result = ('0' in content) or (not content)
 		os.remove(token)
 		
 		return result, content
